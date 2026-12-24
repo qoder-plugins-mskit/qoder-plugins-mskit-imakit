@@ -1,14 +1,15 @@
 {
-    "name": "mskit-ima",
-    "description": "IMA OpenAPI skills (notes + knowledge base), shipped as two top-level skills. IMA Client ID / API Key are read from the mskit workbench MCP (mskit-mcp-server, AppData key ima-settings).",
-    "version": "1.4.2",
+    "name": "mskit-qoderima",
+    "displayName": "ImaKit",
+    "description": "IMA OpenAPI skills (notes, knowledge base, and the mskit-ima-workbench entry skill that decides when to open the IMA workbench), plus the IMA workbench thread app (session-sidebar GUI for notes and knowledge bases). IMA Client ID / API Key are read from process environment variables or ~/.mskit/.env (IMA_CLIENT_ID / IMA_API_KEY) by the single stdio MCP server mskit-mcp-imakit; the workbench credential dialog writes them back to the same file.",
+    "version": "1.7.3",
     "author": {
         "name": "M&Store",
         "url": "https://github.com/claude-plugins-mskit"
     },
     "license": "MIT",
     "icon": "./assets/icon.png",
-    "keywords": ["mskit", "ima", "notes", "knowledge base", "腾讯ima"],
+    "keywords": ["mskit", "ima", "imakit", "notes", "knowledge base", "workbench", "thread", "mcp-app", "腾讯ima"],
     "skills": "./skills/",
     "mcpServers": "./.mcp.json"
 }

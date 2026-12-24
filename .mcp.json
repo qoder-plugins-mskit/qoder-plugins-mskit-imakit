@@ -1,9 +1,13 @@
 {
   "mcpServers": {
-    "mskit-mcp-ima": {
-      "type": "http",
-      "url": "http://localhost/mcp",
-      "description": "mskit workbench service — single source of IMA OpenAPI credentials (AppData key ima-settings, read via get-app-data)."
+    "mskit-mcp-imakit": {
+      "command": "${QODER_NODE_RUNTIME}",
+      "args": [
+        "${QODER_PLUGIN_ROOT}/thread-app/server.mjs"
+      ],
+      "env": {
+        "QODER_SESSION_ID": "${QODER_SESSION_ID}"
+      }
     }
   }
 }

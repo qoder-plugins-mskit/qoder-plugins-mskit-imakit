@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IMA 工作台</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #1e1e1e;
+    --bg-panel: #252525;
+    --bg-elev: #2d2d2d;
+    --bg-input: #191919;
+    --bg-hover: #333333;
+    --bg-active: #35435c;
+    --bg-code: #1a1a1a;
+    --line: #3a3a3a;
+    --line-soft: #2f2f2f;
+    --fg: #e6e6e6;
+    --fg-soft: #bcbcbc;
+    --muted: #8d8d8d;
+    --accent: #7aa2ff;
+    --accent-strong: #4d7cff;
+    --accent-bg: rgba(122, 162, 255, .14);
+    --danger: #f28b8b;
+    --danger-bg: rgba(242, 139, 139, .12);
+    --ok: #6fcf97;
+    --warn: #f2c94c;
+    --warn-bg: rgba(242, 201, 76, .12);
+    --em-bg: rgba(242, 201, 76, .28);
+    --shadow: 0 14px 40px rgba(0, 0, 0, .5);
+    --highlight: rgba(122, 162, 255, .18);
+  }
+  html[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f4f5f7;
+    --bg-panel: #ffffff;
+    --bg-elev: #f2f4f7;
+    --bg-input: #ffffff;
+    --bg-hover: #eef1f5;
+    --bg-active: #e3ebff;
+    --bg-code: #f6f7f9;
+    --line: #dde1e7;
+    --line-soft: #e9ecf0;
+    --fg: #1f2329;
+    --fg-soft: #4b5563;
+    --muted: #7a828e;
+    --accent: #2f6bff;
+    --accent-strong: #1f56e0;
+    --accent-bg: rgba(47, 107, 255, .1);
+    --danger: #d64545;
+    --danger-bg: rgba(214, 69, 69, .08);
+    --ok: #2e9e6b;
+    --warn: #b7791f;
+    --warn-bg: rgba(183, 121, 31, .1);
+    --em-bg: rgba(242, 201, 76, .45);
+    --shadow: 0 14px 40px rgba(20, 30, 50, .18);
+    --highlight: rgba(47, 107, 255, .14);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { width: 100%; height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    overflow: hidden;
+    font: 12px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .38; cursor: default; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+  }
+  svg { flex: none; }
+  em { font-style: normal; background: var(--em-bg); border-radius: 2px; padding: 0 1px; }
+
+  /* ── 布局 ── */
+  #app { display: flex; flex-direction: column; height: 100%; }
+  #topbar {
+    height: 44px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 12px;
+    background: var(--bg-panel); border-bottom: 1px solid var(--line);
+  }
+  #mode-tabs { display: flex; gap: 2px; padding: 2px; border-radius: 7px; background: var(--bg-elev); }
+  .mode-tab {
+    height: 26px; padding: 0 14px; border: 0; border-radius: 5px; background: transparent; color: var(--fg-soft);
+    font-size: 12px; font-weight: 550; white-space: nowrap;
+  }
+  .mode-tab:hover { color: var(--fg); }
+  .mode-tab[aria-selected="true"] { background: var(--bg-panel); color: var(--fg); box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+  html[data-theme="dark"] .mode-tab[aria-selected="true"] { background: #3a3a3a; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #banner {
+    flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+    background: var(--warn-bg); border-bottom: 1px solid var(--line); color: var(--fg-soft); font-size: 12px;
+  }
+  #banner-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+  #main { flex: 1; min-height: 0; display: flex; }
+  #sidebar {
+    width: 210px; flex: none; display: flex; flex-direction: column; min-height: 0;
+    background: var(--bg-panel); border-right: 1px solid var(--line);
+  }
+  .side-panel { display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 10px 8px 8px; gap: 6px; overflow: hidden; }
+  .side-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .4px; }
+  .side-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding-right: 2px; }
+  .side-list::-webkit-scrollbar, .item-list::-webkit-scrollbar, #detail-pane ::-webkit-scrollbar { width: 8px; height: 8px; }
+  .side-list::-webkit-scrollbar-thumb, .item-list::-webkit-scrollbar-thumb, #detail-pane ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+  .side-search {
+    width: 100%; height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-input); color: var(--fg);
+  }
+  .side-search::placeholder { color: var(--muted); }
+  .side-item {
+    display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px;
+    background: transparent; text-align: left; color: var(--fg-soft); flex: none;
+  }
+  .side-item:hover { background: var(--bg-hover); color: var(--fg); }
+  .side-item.active { background: var(--bg-active); color: var(--fg); }
+  .side-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .side-item-name { font-size: 12px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side-item-sub { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side-item .count { font-size: 10px; color: var(--muted); flex: none; }
+  .badge {
+    flex: none; font-size: 9px; line-height: 1; padding: 3px 5px; border-radius: 4px;
+    border: 1px solid var(--line); color: var(--muted); background: var(--bg-elev);
+  }
+  .badge.own { color: #7fd0a8; border-color: rgba(111, 207, 151, .35); background: rgba(111, 207, 151, .1); }
+  .badge.share { color: #9bb8ff; border-color: rgba(122, 162, 255, .35); background: rgba(122, 162, 255, .1); }
+  .badge.sub { color: #e6c05c; border-color: rgba(242, 201, 76, .35); background: rgba(242, 201, 76, .1); }
+  .side-actions { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line-soft); flex: none; }
+  .side-action {
+    display: flex; align-items: center; gap: 7px; width: 100%; height: 30px; padding: 0 9px; border: 1px solid var(--line);
+    border-radius: 6px; background: var(--bg-elev); color: var(--fg-soft); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .side-action:hover:not(:disabled) { background: var(--bg-hover); color: var(--fg); }
+  .side-action.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+  .side-action.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent-strong); color: #fff; }
+
+  #list-pane {
+    width: 288px; flex: none; display: flex; flex-direction: column; min-height: 0;
+    background: var(--bg-panel); border-right: 1px solid var(--line);
+  }
+  .list-toolbar { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 10px 10px 8px; border-bottom: 1px solid var(--line-soft); }
+  .search-row { display: flex; gap: 6px; }
+  .search-row input {
+    flex: 1; min-width: 0; height: 29px; padding: 0 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-input);
+  }
+  .search-row input::placeholder, textarea::placeholder { color: var(--muted); }
+  .chip {
+    height: 29px; flex: none; padding: 0 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-elev); color: var(--fg-soft); font-size: 11px; white-space: nowrap;
+  }
+  .chip:hover { background: var(--bg-hover); color: var(--fg); }
+  .chip.selected { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+  .kb-actions { display: flex; gap: 6px; }
+  .kb-actions .chip { flex: 1; height: 28px; }
+  #note-sort { height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-elev); color: var(--fg-soft); }
+  .list-head {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px 4px;
+    font-size: 11px; color: var(--muted); font-weight: 600;
+  }
+  .breadcrumb {
+    flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; padding: 7px 10px 0; font-size: 11px; color: var(--muted);
+  }
+  .crumb { border: 0; background: transparent; padding: 1px 3px; border-radius: 4px; color: var(--accent); font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crumb:hover { background: var(--bg-hover); }
+  .crumb.current { color: var(--fg-soft); font-weight: 600; }
+  .crumb-sep { color: var(--muted); font-size: 9px; }
+  .item-list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 8px 10px; display: flex; flex-direction: column; gap: 3px; }
+  .item-card {
+    display: flex; flex-direction: column; gap: 3px; width: 100%; flex: none; padding: 8px 10px; border: 1px solid transparent; border-radius: 7px;
+    background: transparent; text-align: left; color: var(--fg);
+  }
+  .item-card:hover { background: var(--bg-hover); }
+  .item-card.active { background: var(--bg-active); border-color: var(--accent); }
+  .item-title { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+  .item-title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item-snippet { font-size: 11px; color: var(--muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .item-meta { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .type-icon { display: inline-grid; place-items: center; color: var(--muted); }
+  .type-icon svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .type-icon.folder { color: #e6c05c; }
+  .load-more-wrap { flex: none; padding: 0 10px 10px; }
+  .load-more-wrap .text-button { width: 100%; justify-content: center; }
+  .list-empty { padding: 22px 12px; text-align: center; color: var(--muted); font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: wrap; }
+  .list-empty.error { color: var(--danger); }
+
+  #detail-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+  .detail-state { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 12px; padding: 24px; text-align: center; }
+  .detail-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 24px 28px; }
+  .detail-head { display: flex; flex-direction: column; gap: 6px; padding-bottom: 14px; border-bottom: 1px solid var(--line-soft); margin-bottom: 14px; }
+  .detail-head h1 { margin: 0; font-size: 17px; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+  .meta-line { font-size: 11px; color: var(--muted); }
+  .detail-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .text-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 11px; border: 1px solid var(--line);
+    border-radius: 6px; background: var(--bg-elev); color: var(--fg-soft); white-space: nowrap; font-size: 12px;
+  }
+  .text-button:hover:not(:disabled) { background: var(--bg-hover); color: var(--fg); }
+  .text-button.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+  .text-button.primary:hover:not(:disabled) { background: var(--accent-strong); filter: brightness(1.08); color: #fff; }
+  .text-button.danger { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+  .text-button.danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
+  .note-content { font-size: 13px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg); }
+  .note-content.placeholder { color: var(--muted); font-size: 12px; }
+  .preview-meta { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .preview-text {
+    margin: 0; padding: 14px 16px; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--bg-code);
+    font: 12px/1.7 ui-monospace, SFMono-Regular, Consolas, "PingFang SC", monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg);
+  }
+  .preview-note {
+    padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg-elev); color: var(--fg-soft); line-height: 1.7; overflow-wrap: anywhere;
+  }
+  .preview-note.error { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+  .preview-note + .hint-line { margin-top: 8px; }
+  .hint-line { font-size: 11px; color: var(--muted); line-height: 1.6; margin: 0; overflow-wrap: anywhere; }
+  .append-box {
+    display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-panel);
+  }
+  .append-box textarea, .modal textarea, .modal input[type="text"], .modal input[type="password"], .modal input[type="search"], .modal select {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-input); color: var(--fg); resize: vertical; line-height: 1.6;
+  }
+  .hint-line code {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; padding: 1px 4px; border-radius: 4px;
+    background: var(--bg-code); color: var(--fg-soft); overflow-wrap: anywhere;
+  }
+  .append-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .append-actions .hint { flex: 1; min-width: 140px; font-size: 11px; color: var(--muted); }
+  .form-error { margin: 0; min-height: 0; font-size: 11px; color: var(--danger); overflow-wrap: anywhere; }
+  .form-error:empty { display: none; }
+  .detail-error { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--danger); background: var(--danger-bg); color: var(--danger); margin-bottom: 12px; overflow-wrap: anywhere; }
+  .spinner { width: 13px; height: 13px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
+
+  #composer { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 10px; background: var(--bg-panel); border-top: 1px solid var(--line); }
+  #composer-context { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); min-width: 0; }
+  #composer-context .ctx-tag {
+    display: inline-block; max-width: 100%; padding: 2px 8px; border-radius: 10px; background: var(--accent-bg); color: var(--accent);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .composer-row { display: flex; align-items: flex-end; gap: 8px; }
+  #composer-input {
+    flex: 1; min-width: 0; min-height: 34px; max-height: 132px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg-input); color: var(--fg); resize: none; line-height: 1.5; overflow-y: auto;
+  }
+  #composer-send { height: 34px; padding: 0 16px; }
+
+  /* ── 对话框 ── */
+  dialog.modal {
+    width: min(480px, 92vw); padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-panel); color: var(--fg);
+    box-shadow: var(--shadow);
+  }
+  dialog.modal::backdrop { background: rgba(0, 0, 0, .55); }
+  dialog.modal form, dialog.modal .dlg { display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 14px; }
+  dialog.modal h2 { margin: 0; font-size: 15px; font-weight: 650; }
+  .dialog-desc { margin: 0; font-size: 12px; color: var(--fg-soft); line-height: 1.65; overflow-wrap: anywhere; }
+  dialog.modal label { display: flex; flex-direction: column; gap: 5px; font-size: 11px; color: var(--muted); font-weight: 600; }
+  dialog.modal label > input, dialog.modal label > select, dialog.modal label > textarea { font-weight: 400; color: var(--fg); }
+  dialog.modal footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+  dialog.modal input[type="file"] { font-size: 12px; color: var(--fg-soft); }
+  dialog.modal input[type="file"]::file-selector-button {
+    margin-right: 10px; height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-elev); color: var(--fg-soft); cursor: pointer;
+  }
+  .progress { height: 6px; border-radius: 3px; background: var(--bg-elev); overflow: hidden; }
+  .progress-bar { height: 100%; width: 0; border-radius: 3px; background: var(--accent-strong); transition: width .15s ease; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 86px; transform: translate(-50%, 8px); max-width: min(560px, 86vw);
+    padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg-elev); color: var(--fg);
+    box-shadow: var(--shadow); font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease; z-index: 90; overflow-wrap: anywhere;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast[data-kind="error"] { border-color: var(--danger); color: var(--danger); }
+
+  @media (max-width: 920px) {
+    #sidebar { width: 170px; }
+    #list-pane { width: 240px; }
+    .detail-body { padding: 16px 16px 22px; }
+  }
+  @media (max-width: 720px) {
+    #sidebar { display: none; }
+    #list-pane { width: 210px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <nav id="mode-tabs" role="tablist" aria-label="工作区">
+      <button id="tab-notes" class="mode-tab" role="tab" data-mode="notes" aria-selected="true">笔记</button>
+      <button id="tab-kb" class="mode-tab" role="tab" data-mode="kb" aria-selected="false">知识库</button>
+    </nav>
+  </header>
+
+  <div id="banner" hidden>
+    <span id="banner-text"></span>
+    <button id="banner-cred" class="text-button">凭证设置</button>
+    <button id="banner-retry" class="text-button">重试</button>
+  </div>
+
+  <main id="main">
+    <aside id="sidebar" aria-label="导航">
+      <div id="side-notes" class="side-panel">
+        <div class="side-head"><span>笔记本</span></div>
+        <div id="notebook-list" class="side-list"></div>
+        <div class="side-actions">
+          <button id="btn-new-note" class="side-action primary">＋ 新建笔记</button>
+          <button id="btn-add-note-kb" class="side-action" disabled>将当前笔记加入知识库</button>
+        </div>
+      </div>
+      <div id="side-kb" class="side-panel" hidden>
+        <div class="side-head"><span>知识库</span></div>
+        <input id="kb-filter" class="side-search" type="search" placeholder="筛选知识库…" aria-label="筛选知识库" />
+        <div id="kb-list" class="side-list"></div>
+      </div>
+    </aside>
+
+    <section id="list-pane" aria-label="列表">
+      <div id="notes-toolbar" class="list-toolbar">
+        <div class="search-row">
+          <input id="note-search" type="search" placeholder="搜索笔记标题…" aria-label="搜索笔记" />
+          <button id="note-search-mode" class="chip" title="切换搜索范围：标题 / 正文">标题</button>
+        </div>
+        <select id="note-sort" aria-label="排序方式">
+          <option value="0">按更新时间</option>
+          <option value="1">按创建时间</option>
+          <option value="2">按标题</option>
+          <option value="3">按大小</option>
+        </select>
+      </div>
+
+      <div id="kb-toolbar" class="list-toolbar" hidden>
+        <div class="search-row">
+          <input id="kb-search" type="search" placeholder="在当前知识库中搜索…" aria-label="搜索知识库内容" />
+        </div>
+        <div class="kb-actions">
+          <button id="btn-add-url" class="chip" title="添加网页 / 公众号文章链接">＋ 添加链接</button>
+          <button id="btn-upload" class="chip" title="上传文件到当前目录">↑ 上传文件</button>
+        </div>
+      </div>
+
+      <div id="notes-head" class="list-head"><span id="notes-head-title">全部笔记</span><span id="notes-count"></span></div>
+      <div id="kb-path" class="breadcrumb" hidden></div>
+      <div id="kb-head" class="list-head" hidden><span id="kb-head-title"></span><span id="kb-count"></span></div>
+
+      <div id="notes-list" class="item-list"></div>
+      <div id="kb-items" class="item-list" hidden></div>
+
+      <div class="load-more-wrap">
+        <button id="notes-more" class="text-button" hidden>加载更多</button>
+        <button id="kb-more" class="text-button" hidden>加载更多</button>
+      </div>
+    </section>
+
+    <section id="detail-pane" aria-label="详情">
+      <div id="detail-empty" class="detail-state"><span id="detail-empty-text">选择一篇笔记查看内容</span></div>
+
+      <div id="detail-note" class="detail-body" hidden>
+        <div class="detail-head">
+          <h1 id="note-title"></h1>
+          <div id="note-meta" class="meta-line"></div>
+          <div class="detail-actions">
+            <button id="note-summarize" class="text-button primary">让 Agent 总结</button>
+            <button id="note-append-toggle" class="text-button">追加内容</button>
+            <button id="note-add-kb" class="text-button">加入知识库</button>
+            <button id="note-copy" class="text-button">复制</button>
+          </div>
+        </div>
+        <div id="note-append-box" class="append-box" hidden>
+          <textarea id="note-append-text" rows="4" placeholder="追加到这篇笔记末尾的内容（支持 Markdown；追加不可撤销）"></textarea>
+          <p id="note-append-error" class="form-error"></p>
+          <div class="append-actions">
+            <span class="hint">追加内容会直接写入笔记末尾且无法撤销，提交前会再次确认</span>
+            <button id="note-append-cancel" class="text-button">取消</button>
+            <button id="note-append-submit" class="text-button primary">确认追加</button>
+          </div>
+        </div>
+        <div id="note-detail-error" class="detail-error" hidden></div>
+        <div id="note-content" class="note-content"></div>
+      </div>
+
+      <div id="detail-kb" class="detail-body" hidden>
+        <div class="detail-head">
+          <h1 id="kb-item-title"></h1>
+          <div id="kb-item-meta" class="meta-line"></div>
+          <div class="detail-actions">
+            <button id="kb-item-read" class="text-button">重新读取原文</button>
+            <button id="kb-item-ask" class="text-button primary">让 Agent 阅读分析</button>
+          </div>
+        </div>
+        <div id="kb-item-preview"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="composer">
+    <div id="composer-context" hidden><span>上下文</span><span class="ctx-tag" id="composer-ctx-tag"></span></div>
+    <div class="composer-row">
+      <textarea id="composer-input" rows="1" placeholder="让 Agent 处理当前内容，或直接提问你的 IMA 笔记 / 知识库…（Enter 发送，Shift+Enter 换行）" aria-label="发送给 Agent"></textarea>
+      <button id="composer-send" class="text-button primary" title="发送到会话">发送</button>
+    </div>
+  </footer>
+</div>
+
+<dialog id="new-note-dialog" class="modal" aria-label="新建笔记">
+  <form id="new-note-form">
+    <h2>新建笔记</h2>
+    <label>标题
+      <input id="new-note-title" type="text" maxlength="200" placeholder="笔记标题" autocomplete="off" />
+    </label>
+    <label>笔记本
+      <select id="new-note-folder"></select>
+    </label>
+    <label>正文
+      <textarea id="new-note-body" rows="9" placeholder="Markdown 正文；标题会作为一级标题写在最前面"></textarea>
+    </label>
+    <p id="new-note-error" class="form-error"></p>
+    <footer>
+      <button type="button" id="new-note-cancel" class="text-button">取消</button>
+      <button type="submit" id="new-note-submit" class="text-button primary">创建笔记</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="add-kb-dialog" class="modal" aria-label="加入知识库">
+  <div class="dlg">
+    <h2>加入知识库</h2>
+    <p class="dialog-desc">把笔记《<strong id="add-kb-note-title"></strong>》作为「笔记」条目添加到所选知识库的根目录。</p>
+    <label>知识库
+      <select id="add-kb-select"></select>
+    </label>
+    <p id="add-kb-error" class="form-error"></p>
+    <footer>
+      <button id="add-kb-cancel" class="text-button">取消</button>
+      <button id="add-kb-submit" class="text-button primary">添加到知识库</button>
+    </footer>
+  </div>
+</dialog>
+
+<dialog id="add-url-dialog" class="modal" aria-label="添加链接">
+  <div class="dlg">
+    <h2>添加链接</h2>
+    <p class="dialog-desc">目标：<strong id="add-url-target"></strong><br />每行一个链接（1–10 个），支持普通网页与微信公众号文章；Bilibili / YouTube 视频页请在 ima 客户端添加。</p>
+    <textarea id="add-url-input" rows="6" placeholder="https://…"></textarea>
+    <p id="add-url-error" class="form-error"></p>
+    <footer>
+      <button id="add-url-cancel" class="text-button">取消</button>
+      <button id="add-url-submit" class="text-button primary">添加链接</button>
+    </footer>
+  </div>
+</dialog>
+
+<dialog id="upload-dialog" class="modal" aria-label="上传文件">
+  <div class="dlg">
+    <h2>上传文件到知识库</h2>
+    <p class="dialog-desc">目标：<strong id="upload-target"></strong></p>
+    <input id="upload-file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.md,.markdown,.png,.jpg,.jpeg,.webp,.txt,.xmind,.mp3,.m4a,.wav,.aac,.html,.epub" />
+    <p class="hint-line" id="upload-hint">支持 PDF / Word / PPT / Excel / CSV / Markdown / 图片 / TXT / XMind / 音频 / HTML / EPUB。工作台单文件上限 50 MB（图片 30 MB，文本类 10 MB）；更大的文件请让 Agent 用 mskit-ima-knowledge-base 技能上传。</p>
+    <div id="upload-progress" class="progress" hidden><div id="upload-progress-bar" class="progress-bar"></div></div>
+    <p id="upload-status" class="hint-line"></p>
+    <p id="upload-error" class="form-error"></p>
+    <footer>
+      <button id="upload-cancel" class="text-button">取消</button>
+      <button id="upload-submit" class="text-button primary">上传</button>
+    </footer>
+  </div>
+</dialog>
+
+<dialog id="cred-dialog" class="modal" aria-label="IMA 凭证设置">
+  <form id="cred-form">
+    <h2>IMA 凭证设置</h2>
+    <p class="dialog-desc" id="cred-status-line"></p>
+    <label>Client ID
+      <input id="cred-client-id" type="password" autocomplete="off" spellcheck="false" placeholder="填写 IMA_CLIENT_ID" />
+    </label>
+    <label>API Key
+      <input id="cred-api-key" type="password" autocomplete="off" spellcheck="false" placeholder="填写 IMA_API_KEY" />
+    </label>
+    <p class="hint-line">保存后写入 <code id="cred-env-file">~/.mskit/.env</code> 的 <code>IMA_CLIENT_ID</code> / <code>IMA_API_KEY</code>，文件中的其它配置保持不变；留空的字段保持不变。</p>
+    <p class="hint-line" id="cred-env-warning" hidden></p>
+    <p id="cred-error" class="form-error"></p>
+    <footer>
+      <button type="button" id="cred-cancel" class="text-button">取消</button>
+      <button type="submit" id="cred-submit" class="text-button primary">保存凭证</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="confirm-dialog" class="modal" aria-label="确认">
+  <div class="dlg">
+    <h2 id="confirm-title">确认</h2>
+    <p id="confirm-text" class="dialog-desc"></p>
+    <footer>
+      <button id="confirm-cancel" class="text-button">取消</button>
+      <button id="confirm-ok" class="text-button primary">确定</button>
+    </footer>
+  </div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script>/*__APP_JS__*/</script>
+</body>
+</html>

@@ -25,10 +25,12 @@ function ensureDir(filePath) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
 }
 
-// Credential source: the mskit workbench MCP (`mskit-mcp-server`, AppData key
-// `ima-settings`). The agent fetches {clientId, apiKey} from MCP at runtime and
-// hands them to this script either via options JSON or via inline, session-scoped
-// env vars. There is NO local file source and NO persisted env configuration.
+// Credential source: the plugin's ONLY MCP service, the stdio server
+// `mskit-mcp-imakit` (tool `get-app-data`, key `ima-settings`), which reads
+// ~/.mskit/.env (IMA_CLIENT_ID / IMA_API_KEY). The agent fetches {clientId, apiKey}
+// at runtime and hands them to this script either via options JSON or via inline,
+// session-scoped env vars. This script has NO local file source and NO persisted env
+// configuration; the http workbench service has been removed.
 function loadCredentials(options = {}) {
   const clientId =
     options.clientId || options.client_id || process.env.IMA_CLIENT_ID;
@@ -39,7 +41,7 @@ function loadCredentials(options = {}) {
     const err = new Error('missing credentials');
     err.code = ERR_PROGRAMMATIC;
     err.msg =
-      '未找到 IMA 凭证（clientId / apiKey）。请先通过 MCP mskit-mcp-server 的 get-app-data 读取 AppData 键 ima-settings（含 clientId / apiKey），再通过 options JSON 或临时环境变量传入；不再从 ~/.config/ima/ 本地文件读取。';
+      '未找到 IMA 凭证（clientId / apiKey）。请先通过 stdio MCP mskit-mcp-imakit 的 get-app-data 工具（key="ima-settings"）获取；该服务是插件唯一的凭证来源，从 ~/.mskit/.env 的 IMA_CLIENT_ID / IMA_API_KEY 读取（也可在 IMA 工作台「凭证设置」中保存），再通过 options JSON 或临时环境变量传入；本脚本不从 ~/.config/ima/ 本地文件读取。';
     throw err;
   }
 
